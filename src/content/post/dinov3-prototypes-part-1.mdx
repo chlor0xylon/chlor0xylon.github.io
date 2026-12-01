@@ -123,7 +123,7 @@ The DINOv3 ViT-backbone uses $14\times 14$-pixel patches with a stride of 14, wh
 	</figcaption>
 </figure>
 
-Anyway, as a matter of fact, vision models tend to backpropagate very noisy gradients in the input space, making them almost useless for reconstructing natural images. The presence itself of high-frequency noise in individual filters is not a proof that vision models invariably favor noisy images--because even high frequency patterns can arguably cancel out into lower frequency results--but at least it strongly hints at it[^note-not-llm]. Since CNN and ViT alike seem to rely mostly on locally jittered patterns to capture the semantics of images, nothing really prevents activation maximization from falling into equally jittered local optima, completely overriding the prototype buffer with unnatural high frequency noise. In the field of computer vision, these images are referred to as _adversarial images_.
+Unfortunately, vision models tend to backpropagate very noisy gradients in the input space, making them almost useless for reconstructing natural images. The presence itself of high-frequency noise in individual filters is not a proof that vision models invariably favor noisy images--because even high frequency patterns can arguably cancel out into lower frequency results--but at least it strongly hints at it[^note-not-llm]. Since CNN and ViT alike seem to rely mostly on locally jittered patterns to capture the semantics of images, nothing really prevents activation maximization from falling into equally jittered local optima, completely overriding the prototype buffer with unnatural high frequency noise. In the field of computer vision, these images are referred to as _adversarial images_.
 
 [^note-not-llm]: Despite the intentional dashes, this sentence is not from an LLM. I wrote this myself, like this whole post, by the way.
 
@@ -161,17 +161,19 @@ Figure goes here */}
 
 ### The shift in paradigm in image computer vision
 
-By the way, how did we get from discriminative image neural networks in 2015 to task-agnostic models yielding universal image embeddings in 2025?
+But how did we get from discriminative image neural networks in 2015 to task-agnostic models yielding universal image embeddings in 2025?
 
 In the course of a global acceleration in machine learning research, the advent of Transformers [@vaswani2017attention] has completely overhauled the field of computer vision the same way NLP had been revolutionized by Transformers a few years before. The prior NLP SOTA emanated from cumbersome recurrent neural networks (RNNs) that were very difficult to train, mostly due to gradient vanishing, and, as far as I can remember from the literature, they did not perform well in practice.
 
-Since the publication of the blog posts about feature visualization on Distill, ViTs have largely taken over convolutional models for vision tasks. Convolutional neural networks have now somewhat fallen into disfavor, for a good reason though: Transformers are more versatile, perform better and and allow to combine tokens of virtually any modality, text and images alike. This major architectural modernization--from ResNet [@2016resnet], to ConvNext [@2023convnext] to ViT [@dosovitskiy2021vit]--unlocked drastically better generalization power between models from the mid-2010's and models from the mid-2020's.
+Since the publication of the blog posts about feature visualization on Distill, ViTs have largely taken over convolutional models for vision tasks. Convolutional neural networks have now somewhat fallen into disfavor, for a good reason though: Transformers are more versatile, perform better and and allow to combine tokens of virtually any modality, text and images alike. This architectural modernization from ResNet [@2016resnet], to ConvNext [@2023convnext] to ViT [@dosovitskiy2021vit], alongside a series of successive novel approaches in unsupervized contrastive learning from SimCLR [@chen2020simpleframeworkcontrastivelearning] to BYOL [@grill2020bootstraplatentnewapproach] to Barlow Twins [@zbontar2021barlowtwinsselfsupervisedlearning], the quality of visual representations improved dramatrically, unlocking better generalization between models from the mid-2010's and models from the mid-2020's.
 
-Over the course of the last five years or so, the quality of image latent representations in frontier vision models has improved a lot due to scaling up both the neural networks and the datasets in use, and improved training methods. Transitioning from discriminative supervised learning to soft self-supervised _knowledge distillation_ learning certainly has a lot to do with improvements in state-of-the-art models indeed.
 
 :::note
 A very nice review of the iterative research about avoiding supervision and leveraging better data augmentation techniques in computer vision can be found on [Lil'log](https://lilianweng.github.io/) [@weng2021contrastive; @weng2019selfsup]. That blog contains very informative overviews of the main contrastive learning techniques that heralded novel learning paradigms such as DINO's teacher-student system for robust image representations [@emerging2021dinov1].
 :::
+
+So, in other words, transitioning from discriminative supervised learning to soft, self-supervised _knowledge distillation_ learning certainly has a lot to do with improvements in state-of-the-art models indeed. Also, over the course of the last five years or so, scaling up both the neural networks and the datasets used probably player a big role in improving those representations.
+
 
 Anyway, my personal impression is that computer vision as a domain now elicits far less curiosity about the models' inner working principles and interpretability than it used to do when convolutions were the norm, and it has gotten dragged forward by fast-paced developments driven by a sudden financial interest in the field of natural language processing.
 
@@ -187,9 +189,6 @@ There _is_ a series of recent experiments and papers that are worth reading, tho
 Even more recently and months into my experiment, some news broke. People at GoodFire coming from pioneer interpretability teams seem to have revived the endeavour of interpreting modern image neuronal networks in computer vision. In particular, in a very recent article named [Already Clean](https://already-clean.goodfire.com/), they [published](https://already-clean.goodfire.com/microscope/small.html) what seems to be a reproduction of OpenAI's forgotten [Microscope experiment](https://openai.com/index/microscope/) (https://microscope.openai.com/ is dead), among many other papers.
 
 All of the above sparked my curiosity and made me want to try to reproduce the former results on DINOv3.
-
-In the next part, I'll introduce dictionary learning, the method I use to extract those semantic directions from the latent space of DINOv3, and derive an algorithm able to scale to the amount of data involved.
-
 
 ## References
 
