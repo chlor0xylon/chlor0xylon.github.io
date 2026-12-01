@@ -35,22 +35,20 @@ To _visualize_ features in the context of machine learning research, means to sy
 
 One of the simplest ideas to compute _prototype images_ is to treat the model as a (differentiable) black box processing its input space, and the exposed outputs.
 
-:::note
-The output space of a neural network is closely linked to its training setup. Mid-2010's-era frontier image models such as Microsoft's ResNet were trained from the start to perform supervised image classification, so the main outputs are the logits, even though they also expose _pooled outputs_, i.e. the penultimate pre-logits layer's outputs, learning arguably more general features. Current state-of-the-art ViT models are often pre-trained in an unsupervized fashion, to learn useful representations that can be leveraged for more specialized downstream tasks. Those models usually expose image patch tokens, as well as a CLS token in their pooled outputs, and sometimes register tokens [@darcet2024visionTransformersNeedRegisters] if included in their architecture.
-:::
-
 
 To set the stage, let $f$ be a provided, trained, frozen neural network accepting images in (a subset of) $\mathcal{X} = \mathbb{R}^{C \times W \times H}$ in input, that returns output vectors $\mathcal{Y} \ni \mathbf{y} = f(\mathbf{x})$. To find a prototype $\tilde{\mathbf{x}}$ in input space for some objective function $s: \mathcal{Y} \rightarrow \mathbb{R}$ means to solve
 
 $$
-\tilde{\mathbf{x}} = \arg\max_{\mathbf{x} \in \mathcal{X}} s(f(\mathbf{x}))
+\boxed{
+	\tilde{\mathbf{x}} = \arg\max_{\mathbf{x} \in \mathcal{X}} s(f(\mathbf{x}))
+}
 $$
 
 which translates to "finding an input that represents its class or target latent representation perfectly according to measure $s$".
 
-For example, $s$ can denote:
+The objective $s$ can typically be:
 
-- the logit at index $k$: $s(\mathbf{y}) = \mathbf{y} \cdot \mathbf{e}_k$ (pre-softmax) in a classification model
+- the logit at index $k$: $s(\mathbf{y}) = \mathbf{y} \cdot \mathbf{e}_k$ (pre-softmax) in a classification model at the bottom of the network
 - the cosine of the angle between the output CLS token and a target vector $\mathbf{y}_0$ whose semantic meaning we're interested in: $s(\mathbf{y}) = \frac{\mathbf{y} \cdot \mathbf{y}_0}{\|\mathbf{y}\|\|\mathbf{y}_0\|}$, in a general feature extractor vision model
 - the activation of a specific internal neuron
 
@@ -121,7 +119,7 @@ The DINOv3 ViT-backbone uses $14\times 14$-pixel patches with a stride of 14, wh
 	</figcaption>
 </figure>
 
-Unfortunately, vision models tend to backpropagate very noisy gradients in the input space, making them almost useless for reconstructing natural images. The presence itself of high-frequency noise in individual filters is not a proof that vision models invariably favor noisy images--because even high frequency patterns can arguably cancel out into lower frequency results--but at least it strongly hints at it[^note-not-llm]. Since CNN and ViT alike seem to rely mostly on locally jittered patterns to capture the semantics of images, nothing really prevents activation maximization from falling into equally jittered local optima, completely overriding the prototype buffer with unnatural high frequency noise. In the field of computer vision, these images are referred to as _adversarial images_.
+Unfortunately, vision models tend to backpropagate very noisy gradients in the input space, making them almost useless for reconstructing natural images. The presence itself of high-frequency noise in individual filters is not a proof that vision models invariably favor noisy images--because even high frequency patterns can arguably cancel out into lower frequency results--but at least it strongly hints at it. Since CNN and ViT alike seem to rely mostly on locally jittered patterns to capture the semantics of images, nothing really prevents activation maximization from falling into equally jittered local optima, completely overriding the prototype buffer with unnatural high frequency noise. In the field of computer vision, these images are referred to as _adversarial images_.
 
 
 <a data-figure-ref="fig-adversarial-gradient-ascent"></a> shows an example of
