@@ -31,34 +31,6 @@ To _visualize_ features in the context of machine learning research, means to sy
 [^note-on-fire-modes]: Said chosen groups can mean a specific neuron, or a collection of designated neurons. Distill's article _The Building Blocks of Interpretability_ [@olah2018buildingBlocks] showcases some neuron grouping choices for activation maximization.
 
 
-### How feature visualization works
-
-One of the simplest ideas to compute _prototype images_ is to treat the model as a (differentiable) black box processing its input space, and the exposed outputs.
-
-
-To set the stage, let $f$ be a provided, trained, frozen neural network accepting images in (a subset of) $\mathcal{X} = \mathbb{R}^{C \times W \times H}$ in input, that returns output vectors $\mathcal{Y} \ni \mathbf{y} = f(\mathbf{x})$. To find a prototype $\tilde{\mathbf{x}}$ in input space for some objective function $s: \mathcal{Y} \rightarrow \mathbb{R}$ means to solve
-
-$$
-\boxed{
-	\tilde{\mathbf{x}} = \arg\max_{\mathbf{x} \in \mathcal{X}} s(f(\mathbf{x}))
-}
-$$
-
-which translates to "finding an input that represents its class or target latent representation perfectly according to measure $s$".
-
-The objective $s$ can typically be:
-
-- the logit at index $k$: $s(\mathbf{y}) = \mathbf{y} \cdot \mathbf{e}_k$ (pre-softmax) in a classification model at the bottom of the network
-- the cosine of the angle between the output CLS token and a target vector $\mathbf{y}_0$ whose semantic meaning we're interested in: $s(\mathbf{y}) = \frac{\mathbf{y} \cdot \mathbf{y}_0}{\|\mathbf{y}\|\|\mathbf{y}_0\|}$, in a general feature extractor vision model
-- the activation of a specific internal neuron
-
-In this setup, the optimized variable is the input to the frozen network, a.k.a. the data, as opposed to the training phase where the data was fixed, and drawn from a dataset, and the network's weights were the optimized variables. The point is then to use optimization techniques to synthesize input images that maximally activate specific neurons or layers.
-
-For any neural network of more than, say, at least a few layers and a handful of input variables, solving exactly such a mathematical problem is not remotely tractable due to the deep and non-linear nature of neural networks. Thus, only approximated solutions can be obtained. To compute one, we can resort to iterative gradient ascent, backpropagating up the network to the inputs, leveraging the network's mapping function $f$ being differentiable. One single step of the gradient ascent process goes like this:
-
-$$
-\mathbf{x}^{(t+1)} \gets \mathbf{x}^{(t)} + \alpha \nabla_{\mathbf{x}} (s \circ f)(\mathbf{x}^{(t)})
-$$
 
 ## The trials and tribulations of computing prototypes
 
