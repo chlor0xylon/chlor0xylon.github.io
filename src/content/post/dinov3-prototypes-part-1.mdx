@@ -56,21 +56,6 @@ A very nice review of the iterative research about avoiding supervision and leve
 So, in other words, transitioning from discriminative supervised learning to soft, self-supervised _knowledge distillation_ learning definitely has had a lot to do with improvements in recent state-of-the-art models. Also, over the course of the last five years or so, scaling up both the neural networks and the datasets used probably player a big role in improving those representations.
 
 
-## The current state of computer vision interpretability
-
-My personal perspective is that computer vision as a domain now elicits far less curiosity about the models' inner working principles and interpretability than it used to do when convolutions were the norm, and it has gotten dragged forward by fast-paced developments driven by a sudden financial interest in the field of natural language processing.
-
-I think an indicative example of that trend is the renowned [Transformer Circuits Thread](https://transformer-circuits.pub/) has entirely shifted from computer vision to NLP nowadays. It seems that vision models have now become a commodity taken for granted, that gets incorporated in all major new image-text model released out there, while the latest advancements in natural language processing took entire control on the AI race and monopolized all the *attention* (pun intended). Prototypes seem to be the remnants of a forgotten experiment. Mechanistic interpretability now focuses on other means of breaking down neural networks, like circuits, monosemanticity, alignment, safety, etc., but way less on visualization and inversion.
-
-
-Circling back to prototypes, despite the aforementioned advancements in self-supervised learning, not many groundbreaking achievements have happened since the late-2010's when it comes to prototype generation in computer vision. As stated above, that area of research seems to have fallen out of use. 
-
-There _is_ a series of recent experiments and papers that are worth reading, though. A 2023 paper @fel2023unlocking by ML interpretability researcher Thomas Fel revisited prototype optimization on DINOv2. The showcased prototypes are visually quite compelling. To achieve these results, the proposed procedure involves constraining the image spectrum's magnitude prior, which was a novel appraoch. The method's name was coined MACO, which stands for _magnitude-constrained_ optimization. Overall, his [personal website](https://thomasfel.fr/) is really impressive, and his papers are fascinating to read, striking the right balance between technicality and didacticism.
-
-
-Even more recently and months into writing this post, some news broke. A company named GoodFire was created by some of the people who pioneered interpretability a few years back. And they seem to have revived the endeavour of interpreting modern image neuronal networks in computer vision. In particular, in a very recent article named [Already Clean](https://already-clean.goodfire.com/), they [published](https://already-clean.goodfire.com/microscope/small.html) what seems to be a reproduction of OpenAI's forgotten [Microscope experiment](https://openai.com/index/microscope/) (https://microscope.openai.com/ is dead), among many other papers.
-
-All of the above sparked my curiosity and made me want to try to reproduce the former results on DINOv3.
 
 ## Feature visualization
 
@@ -111,6 +96,21 @@ Fortunately, almost as soon as the first successful vision models performed dece
 
 
 
+## The current state of computer vision interpretability
+
+My personal perspective is that computer vision as a domain now elicits far less curiosity about the models' inner working principles and interpretability than it used to do when convolutions were the norm, and it has gotten dragged forward by fast-paced developments driven by a sudden financial interest in the field of natural language processing.
+
+I think an indicative example of that trend is the renowned [Transformer Circuits Thread](https://transformer-circuits.pub/) has entirely shifted from computer vision to NLP nowadays. It seems that vision models have now become a commodity taken for granted, that gets incorporated in all major new image-text model released out there, while the latest advancements in natural language processing took entire control on the AI race and monopolized all the *attention* (pun intended). Prototypes seem to be the remnants of a forgotten experiment. Mechanistic interpretability now focuses on other means of breaking down neural networks, like circuits, monosemanticity, alignment, safety, etc., but way less on visualization and inversion.
+
+
+Circling back to prototypes, despite the aforementioned advancements in self-supervised learning, not many groundbreaking achievements have happened since the late-2010's when it comes to prototype generation in computer vision. As stated above, that area of research seems to have fallen out of use. 
+
+There _is_ a series of recent experiments and papers that are worth reading, though. A 2023 paper @fel2023unlocking by ML interpretability researcher Thomas Fel revisited prototype optimization on DINOv2. The showcased prototypes are visually quite compelling. To achieve these results, the proposed procedure involves constraining the image spectrum's magnitude prior, which was a novel appraoch. The method's name was coined MACO, which stands for _magnitude-constrained_ optimization. Overall, his [personal website](https://thomasfel.fr/) is really impressive, and his papers are fascinating to read, striking the right balance between technicality and didacticism.
+
+
+Even more recently and months into writing this post, some news broke. A company named GoodFire was created by some of the people who pioneered interpretability a few years back. And they seem to have revived the endeavour of interpreting modern image neuronal networks in computer vision. In particular, in a very recent article named [Already Clean](https://already-clean.goodfire.com/), they [published](https://already-clean.goodfire.com/microscope/small.html) what seems to be a reproduction of OpenAI's forgotten [Microscope experiment](https://openai.com/index/microscope/) (https://microscope.openai.com/ is dead), among many other papers.
+
+All of the above sparked my curiosity and made me want to try to reproduce the former results on DINOv3.
 
 
 ## References
