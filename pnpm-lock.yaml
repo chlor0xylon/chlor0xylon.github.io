@@ -54,8 +54,8 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0
       astro-seo-schema:
-        specifier: ^5.2.0
-        version: 5.2.0(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@25.6.2)(esbuild@0.27.7)(jiti@1.21.7)(terser@5.46.1)(yaml@2.9.1))(schema-dts@1.1.5)
+        specifier: ^7.0.2
+        version: 7.0.2(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@25.6.2)(esbuild@0.27.7)(jiti@1.21.7)(terser@5.46.1)(yaml@2.9.1))(schema-dts@1.1.5)
       astro-webmanifest:
         specifier: ^1.0.0
         version: 1.0.0
@@ -1371,10 +1371,10 @@ packages:
   astro-robots-txt@1.0.0:
     resolution: {integrity: sha512-6JQSLid4gMhoWjOm85UHLkgrw0+hHIjnJVIUqxjU2D6feKlVyYukMNYjH44ZDZBK1P8hNxd33PgWlHzCASvedA==}
 
-  astro-seo-schema@5.2.0:
-    resolution: {integrity: sha512-Qj8xQuBMuxlzahV9z8Eav7itAVDTZVoC7CxMnPtgBIHzfWZCRfRoIepwmuPcR5qgM8H3lcbM53JMFJioxKUuiw==}
+  astro-seo-schema@7.0.2:
+    resolution: {integrity: sha512-Y33A+HnrVgftHXRKgM0LM56N0ckBEhf6eerF/Lj3isNReJDezLreibMMHuBjlzDkZOTMJgBJrC1TMMxH5mhUCA==}
     peerDependencies:
-      astro: ^5.0.0
+      astro: ^7.0.0
       schema-dts: ^1.1.0
 
   astro-webmanifest@1.0.0:
@@ -4984,7 +4984,7 @@ snapshots:
       valid-filename: 4.0.0
       zod: 3.25.76
 
-  astro-seo-schema@5.2.0(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@25.6.2)(esbuild@0.27.7)(jiti@1.21.7)(terser@5.46.1)(yaml@2.9.1))(schema-dts@1.1.5):
+  astro-seo-schema@7.0.2(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@25.6.2)(esbuild@0.27.7)(jiti@1.21.7)(terser@5.46.1)(yaml@2.9.1))(schema-dts@1.1.5):
     dependencies:
       astro: 7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@25.6.2)(esbuild@0.27.7)(jiti@1.21.7)(terser@5.46.1)(yaml@2.9.1)
       schema-dts: 1.1.5
