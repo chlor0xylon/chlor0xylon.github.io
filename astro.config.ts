@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@astrojs/tailwind";
@@ -94,42 +95,44 @@ export default defineConfig({
 		(await import("@playform/compress")).default(),
 	],
 	markdown: {
-		rehypePlugins: [
-			rehypeUnwrapImages,
-			[rehypeBasePath, { base: BASE_PATH }],
-			// rehype-katex must run before rehype-external-links so the latter
-			// doesn't rewrite anchors inside katex's emitted DOM.
-			[rehypeKatex, { macros: { "\\mathds": "\\mathbf" } }],
-			[
-				rehypeCitation,
-				{
-					bibliography: "src/content/references.bib",
-					csl: "apa",
-					linkCitations: true,
-				},
+		processor: unified({
+			rehypePlugins: [
+				rehypeUnwrapImages,
+				[rehypeBasePath, { base: BASE_PATH }],
+				// rehype-katex must run before rehype-external-links so the latter
+				// doesn't rewrite anchors inside katex's emitted DOM.
+				[rehypeKatex, { macros: { "\\mathds": "\\mathbf" } }],
+				[
+					rehypeCitation,
+					{
+						bibliography: "src/content/references.bib",
+						csl: "apa",
+						linkCitations: true,
+					},
+				],
+				rehypeLinkCitationUrls,
+				[
+					rehypeExternalLinks,
+					{
+						rel: ["nofollow, noreferrer"],
+						target: "_blank",
+					},
+				],
 			],
-			rehypeLinkCitationUrls,
-			[
-				rehypeExternalLinks,
-				{
-					rel: ["nofollow, noreferrer"],
-					target: "_blank",
-				},
+			remarkPlugins: [
+				remarkReadingTime,
+				remarkDirective,
+				remarkAlgorithm,
+				remarkAdmonitions,
+				remarkMath,
+				remarkFigureReferences,
 			],
-		],
-		remarkPlugins: [
-			remarkReadingTime,
-			remarkDirective,
-			remarkAlgorithm,
-			remarkAdmonitions,
-			remarkMath,
-			remarkFigureReferences,
-		],
-		remarkRehype: {
-			footnoteLabelProperties: {
-				className: [""],
+			remarkRehype: {
+				footnoteLabelProperties: {
+					className: [""],
+				},
 			},
-		},
+		}),
 	},
 	// https://docs.astro.build/en/guides/prefetch/
 	prefetch: true,
