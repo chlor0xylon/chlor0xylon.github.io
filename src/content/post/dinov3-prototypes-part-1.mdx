@@ -182,11 +182,11 @@ Another important trend in image processing is often disregarded and way less un
 
 In the 2020's, a series of successive novel approaches in unsupervized contrastive learning from Deep Clustering [@caron2019deepclusteringunsupervisedlearning], to SimCLR [@chen2020simpleframeworkcontrastivelearning] to BYOL [@grill2020bootstraplatentnewapproach] to Barlow Twins [@zbontar2021barlowtwinsselfsupervisedlearning], to DINO [@emerging2021dinov1; @oquab2024dinov2; @simeoni2025dinov3], the quality of visual representations improved dramatrically, enabling better generalization compared to models from the mid-2010's.
 
-In essence, these works are about training image embeddings without labels. The most prominent strategy researchers came with is by means of comparison, either between augmentations of the same images (the early strategies), or between views of the same image in a teacher-student setup (the most recent approaches, that also underpins the JEPA architecture).
+In essence, these works are about training image embeddings without labels. The most prominent strategy researchers came with is by means of comparison, either between augmentations of the same images (the early strategies), or between views of the same image in a teacher-student setup (the most recent approaches, that also underpins the JEPA architecture). See the first part of this [post](/posts/imagenet-hidden-hierarchy/), in which i describe briefly how DINOv3 was trained.
 
 
 :::note
-A very nice review of the iterative research about avoiding supervision and leveraging better data augmentation techniques in computer vision can be found on [Lil'log](https://lilianweng.github.io/) [@weng2021contrastive; @weng2019selfsup]. That blog contains very informative overviews of the main contrastive learning techniques that heralded novel learning paradigms..
+A very nice review of the iterative research about avoiding supervision and leveraging better data augmentation techniques in computer vision can be found on [Lil'log](https://lilianweng.github.io/) [@weng2021contrastive; @weng2019selfsup]. That blog contains very informative overviews of the main contrastive learning techniques that heralded novel learning paradigms.
 :::
 
 So, in other words, transitioning from discriminative supervised learning to soft, self-supervised _knowledge distillation_ learning definitely has had a lot to do with improvements in recent state-of-the-art models. Also, over the course of the last five years or so, scaling up both the neural networks and the datasets used probably player a big role in improving those representations.
