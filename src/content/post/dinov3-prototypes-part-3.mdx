@@ -69,6 +69,79 @@ $$
 
 
 
+### The problem with raw gradients
+
+Naively deriving a solution to the above mathematical problem implicitely assumes that the model's gradients driving the walk in its input space are sufficiently well-behaved to stabilize around images intelligible by humans. However, neural networks usually fall short of that.
+
+Neuran networks are, generally, _not_ designed to derive their inputs from the latent space representationsn, simply because they are usually not invertible. They are encoders, designed to be a sort of destructive, local-sensitive hash algorithm[^note-highly-specific-reversible-nn].
+
+[^note-similarity-transformers-hash]: The analogy with hash functions is limited because while neural networks usually seek to preserve and reorganize information so that it is stable to local noise in the continuous input variables, cryptographic hashes irreversibly destroy evidence of similarity and reshuffle discrete inputs.
+
+Rather, they are optimized to aggregate visual cues and compress information from the inputs into more and more abstract latent representations of densely packed numbers layer after layer, that are supposed to be more or less invariant to semantic-preserving changes in the input space (for example, we expect the representations of a flipped image to lie close to the original, because the visual content is close). These latents are useful for downstream prediction tasks. The forefront convolutional kernels in CNNs, and the patch embedding kernels in ViTs, usually look like Gabor filters or random noise patches [@alexnet2012; @dosovitskiy2021vit].
+
+Because of that, the legacy convolutional aggregation strategy resembles an elaborate interferometry system detecting edges and alignments of visual patterns [@zeiler2014visualizingCNNs], whereas the Transformer-based aggregation strategy (consisting in gradually refining the residual stream latents) is more reminiscent of internal state buffers in cryptographic hash algorithms such as AES[^note-similarity-transformers-hash].
+
+[^note-highly-specific-reversible-nn]: Except highly-specific architectures designed from the ground-up to also be able to possibly process the data in reverse, like Variational Auto-Encoders.
+
+To illustrate this fact about forefront kernels, <a data-figure-ref="fig-first-layer-filters"></a> shows RGB visualizations of front-end filters in Microsoft's 2015 smallest Resnet classification model [@2016resnet] (an image classifier trained on ImageNet-1K [@imagenet1k2012; @imagenet2009]) and the two smallest variants of Meta's 2025 DINOv3 ConvNeXt-backend and ViT-backend unsupervised models. For reference, the weights addresses of the HuggingFace models object hierarchy are specified in the below table.
+
+ResNet-18's weights have significantly smoother kernels resembling [Gabor filters](https://en.wikipedia.org/wiki/Gabor_filter), as expected (the same kind of Gabor-like kernels appeared in AlexNet as well, the first convolutional neural network successfully trained at scale on a large and diverse collection of natural images). Meanwhile, state-of-the-art DINOv3 filters seem to capture very noisy patterns, judging by human perception standards. I guess that's expected as well, because unlike convolution kernels, patch embedding kernels have to capture details at the edge of patch borders, whereas convolution filters tend to focus most of their energy in the center, and convoluting does the rest. 
+
+| Model  | Front-end weights path |
+| ------ | ------ |
+| Resnet | `.resnet.embedder.embedder.convolution.weightmodel.resnet.embedder.embedder.convolution.weight` |
+| DINOv3 ConvNeXt | `.embeddings.patch_embeddings.weight` |
+| DINOv3 ViT | `.model.stages.get_submodule('0').downsample_layers.get_submodule('0').weight` |
+
+
+:::note
+The DINOv3 ViT-backbone uses $14\times 14$-pixel patches with a stride of 14, whereas the ConvNeXt-backbone variant uses $4\times 4$-pixel patches with a stride of 4, similarly to a ViT, making the comparison meaningful. On the other hand the legacy ResNet architecture uses conventional $7\times 7$ kernels with a stride of 2, thereby actually scanning the input image.
+:::
+
+<figure id="fig-first-layer-filters" class="figure-grid figure-grid-three">
+	<div class="figure-grid-images">
+		<img
+			src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1781602204/filters_resnet18_zinjve.png"}
+			alt="First-layer filter visualization for ResNet-18."
+			loading="lazy"
+			style="aspect-ratio: auto;"
+		/>
+		<img
+			src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1781602203/filters_dinov3-convnext-tiny_pkkboe.png"}
+			alt="First-layer filter visualization for DINOv3 ConvNeXt Tiny."
+			loading="lazy"
+			style="aspect-ratio: auto;"
+		/>
+		<img
+			src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1781602204/filters_dinov3-vit-small_kdvuma.png"}
+			alt="Patch embedding filter visualization for DINOv3 ViT Small."
+			loading="lazy"
+			style="aspect-ratio: auto;"
+		/>
+	</div>
+	<figcaption>
+		<span class="label"></span>
+		Front-end first 36 input convolutional filters for: ResNet-18 and DINOv3 ConvNeXt Tiny
+		convolutions (leftmost images), and DINOv3 ViT Small patch embeddings (rightmost image).
+	</figcaption>
+</figure>
+
+
+
+
+### Regularizing in model input space
+
+Fortunately, all is not lost. Numerous pre-2020 research results tackle prototype generation for convolutional networks.
+
+
+:::note
+I will not rewrite here the plentiful literature comprised of various proposed strategies to circumvent adversarial images. Both @Nguyen2019UnderstandingVisualizing and @olah2017featureVisualization provide comprehensive reviews, for example.
+:::
+They all involve some form of regularization in the model input space to guide the produced images, which is expected. Most of them aim to curb parasitic high frequencies, by the means of various techniques (for example directly in the gradients, or in the buffers; or indirectly via intermediary image transforms interleaved with gradient steps). More on that in subsequent posts.
+
+{/* ### TODO: Append ResNet attempts
+Figure goes here */}
+
 ===========
 
 The regularizer works in pixel space, but how well it works depends on the model, because its prior fights the gradients provided by the model. What matters is whether the prior suppresses the frequencies where that model's gradient puts its noise. 
