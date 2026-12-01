@@ -36,13 +36,13 @@ To _visualize_ features in the context of machine learning research, means to sy
 
 ### The problem with raw gradients
 
-Naively deriving a solution to the above mathematical problem using the above update rule implicitely assumes that the model's gradients driving the walk in its input space are sufficiently well-behaved to stabilize around images intelligible by humans. However, neural networks usually fall short of supporting that hypothesis.
+Naively deriving a solution to the above mathematical problem implicitely assumes that the model's gradients driving the walk in its input space are sufficiently well-behaved to stabilize around images intelligible by humans. However, neural networks usually fall short of that.
 
-Conventional discriminative vision-based neural networks are _not_ designed to derive images back from the latent space or preserve an invertible encoding of the original inputs[^note-highly-specific-reversible-nn].
+Neuran networks are, generally, _not_ designed to derive their inputs from the latent space representationsn, simply because they are usually not invertible. They are encoders, designed to be a sort of destructive, local-sensitive hash algorithm[^note-highly-specific-reversible-nn].
 
-[^note-similarity-transformers-hash]: The crucial difference is that Transformers seek to preserve and reorganize information so that it is stable to local noise in the continuous variables, whereas cryptographic hashes irreversibly destroy evidence of similarity and reshuffle discrete inputs.
+[^note-similarity-transformers-hash]: The analogy with hash functions is limited because while neural networks usually seek to preserve and reorganize information so that it is stable to local noise in the continuous input variables, cryptographic hashes irreversibly destroy evidence of similarity and reshuffle discrete inputs.
 
-Rather, they are optimized to aggregate visual cues and compress information from the inputs into more and more abstract latent representations of densely packed numbers layer after layer, that are supposed to be more or less invariant to semantic-preserving changes in the input space. These latents are useful for downstream prediction tasks. The forefront convolutional kernels in CNNs, and the patch embedding kernels in ViTs, usually look like Gabor filters or random noise patches [@alexnet2012; @dosovitskiy2021vit].
+Rather, they are optimized to aggregate visual cues and compress information from the inputs into more and more abstract latent representations of densely packed numbers layer after layer, that are supposed to be more or less invariant to semantic-preserving changes in the input space (for example, we expect the representations of a flipped image to lie close to the original, because the visual content is close). These latents are useful for downstream prediction tasks. The forefront convolutional kernels in CNNs, and the patch embedding kernels in ViTs, usually look like Gabor filters or random noise patches [@alexnet2012; @dosovitskiy2021vit].
 
 Because of that, the legacy convolutional aggregation strategy resembles an elaborate interferometry system detecting edges and alignments of visual patterns [@zeiler2014visualizingCNNs], whereas the Transformer-based aggregation strategy (consisting in gradually refining the residual stream latents) is more reminiscent of internal state buffers in cryptographic hash algorithms such as AES[^note-similarity-transformers-hash].
 
