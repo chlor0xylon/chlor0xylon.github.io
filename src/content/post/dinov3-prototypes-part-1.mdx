@@ -1,5 +1,5 @@
 ---
-title: "An outsider's retrospect on feature visualization"
+title: "A general retrospect on feature visualization"
 toc: true
 publishDate: 2026-06-22
 description: "On the recent advancements in computer vision interpretability"
@@ -31,74 +31,15 @@ To _visualize_ features in the context of machine learning research, means to sy
 [^note-on-fire-modes]: Said chosen groups can mean a specific neuron, or a collection of designated neurons. Distill's article _The Building Blocks of Interpretability_ [@olah2018buildingBlocks] showcases some neuron grouping choices for activation maximization.
 
 
-
-## The trials and tribulations of computing prototypes
-
-### The problem with raw gradients
-
-Naively deriving a solution to the above mathematical problem implicitely assumes that the model's gradients driving the walk in its input space are sufficiently well-behaved to stabilize around images intelligible by humans. However, neural networks usually fall short of that.
-
-Neuran networks are, generally, _not_ designed to derive their inputs from the latent space representationsn, simply because they are usually not invertible. They are encoders, designed to be a sort of destructive, local-sensitive hash algorithm[^note-highly-specific-reversible-nn].
-
-[^note-similarity-transformers-hash]: The analogy with hash functions is limited because while neural networks usually seek to preserve and reorganize information so that it is stable to local noise in the continuous input variables, cryptographic hashes irreversibly destroy evidence of similarity and reshuffle discrete inputs.
-
-Rather, they are optimized to aggregate visual cues and compress information from the inputs into more and more abstract latent representations of densely packed numbers layer after layer, that are supposed to be more or less invariant to semantic-preserving changes in the input space (for example, we expect the representations of a flipped image to lie close to the original, because the visual content is close). These latents are useful for downstream prediction tasks. The forefront convolutional kernels in CNNs, and the patch embedding kernels in ViTs, usually look like Gabor filters or random noise patches [@alexnet2012; @dosovitskiy2021vit].
-
-Because of that, the legacy convolutional aggregation strategy resembles an elaborate interferometry system detecting edges and alignments of visual patterns [@zeiler2014visualizingCNNs], whereas the Transformer-based aggregation strategy (consisting in gradually refining the residual stream latents) is more reminiscent of internal state buffers in cryptographic hash algorithms such as AES[^note-similarity-transformers-hash].
-
-[^note-highly-specific-reversible-nn]: Except highly-specific architectures designed from the ground-up to also be able to possibly process the data in reverse, like Variational Auto-Encoders.
-
-To illustrate this fact about forefront kernels, <a data-figure-ref="fig-first-layer-filters"></a> shows RGB visualizations of front-end filters in Microsoft's 2015 smallest Resnet classification model [@2016resnet] (an image classifier trained on ImageNet-1K [@imagenet1k2012; @imagenet2009]) and the two smallest variants of Meta's 2025 DINOv3 ConvNeXt-backend and ViT-backend unsupervised models. For reference, the weights addresses of the HuggingFace models object hierarchy are specified in the below table.
-
-ResNet-18's weights have significantly smoother kernels resembling [Gabor filters](https://en.wikipedia.org/wiki/Gabor_filter), as expected (the same kind of Gabor-like kernels appeared in AlexNet as well, the first convolutional neural network successfully trained at scale on a large and diverse collection of natural images). Meanwhile, state-of-the-art DINOv3 filters seem to capture very noisy patterns, judging by human perception standards. I guess that's expected as well, because unlike convolution kernels, patch embedding kernels have to capture details at the edge of patch borders, whereas convolution filters tend to focus most of their energy in the center, and convoluting does the rest. 
-
-| Model  | Front-end weights path |
-| ------ | ------ |
-| Resnet | `.resnet.embedder.embedder.convolution.weightmodel.resnet.embedder.embedder.convolution.weight` |
-| DINOv3 ConvNeXt | `.embeddings.patch_embeddings.weight` |
-| DINOv3 ViT | `.model.stages.get_submodule('0').downsample_layers.get_submodule('0').weight` |
+Almost as soon as the first successful vision models performed decently well, researchers came up with effective strategies to interpret neurons and get a better grasp at the models' internals. The most obvious (and almost sole) technique used is by gradient ascent in the input space with a frozen model, which is the exact same process as training, a.k.a. optimizing the network, but for the input parameters instead of the model parameters. But training a neural network requires oversight, otherwise, the well-known phenomenon of overfitting happens fast. Of course, this oversight can be emulated by means of *regularization*, which is adding a loss term to the objective to stabilize the training to avoid degenerate solutions. Optimizing inputs is no exception to that rule.
 
 
-:::note
-The DINOv3 ViT-backbone uses $14\times 14$-pixel patches with a stride of 14, whereas the ConvNeXt-backbone variant uses $4\times 4$-pixel patches with a stride of 4, similarly to a ViT, making the comparison meaningful. On the other hand the legacy ResNet architecture uses conventional $7\times 7$ kernels with a stride of 2, thereby actually scanning the input image.
-:::
-
-<figure id="fig-first-layer-filters" class="figure-grid figure-grid-three">
-	<div class="figure-grid-images">
-		<img
-			src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1781602204/filters_resnet18_zinjve.png"}
-			alt="First-layer filter visualization for ResNet-18."
-			loading="lazy"
-			style="aspect-ratio: auto;"
-		/>
-		<img
-			src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1781602203/filters_dinov3-convnext-tiny_pkkboe.png"}
-			alt="First-layer filter visualization for DINOv3 ConvNeXt Tiny."
-			loading="lazy"
-			style="aspect-ratio: auto;"
-		/>
-		<img
-			src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1781602204/filters_dinov3-vit-small_kdvuma.png"}
-			alt="Patch embedding filter visualization for DINOv3 ViT Small."
-			loading="lazy"
-			style="aspect-ratio: auto;"
-		/>
-	</div>
-	<figcaption>
-		<span class="label"></span>
-		Front-end first 36 input convolutional filters for: ResNet-18 and DINOv3 ConvNeXt Tiny
-		convolutions (leftmost images), and DINOv3 ViT Small patch embeddings (rightmost image).
-	</figcaption>
-</figure>
-
-Unfortunately, vision models tend to backpropagate very noisy gradients in the input space, making them almost useless for reconstructing natural images. The presence itself of high-frequency noise in individual filters is not a proof that vision models invariably favor noisy images--because even high frequency patterns can arguably cancel out into lower frequency results--but at least it strongly hints at it. Since CNN and ViT alike seem to rely mostly on locally jittered patterns to capture the semantics of images, nothing really prevents activation maximization from falling into equally jittered local optima, completely overriding the prototype buffer with unnatural high frequency noise. In the field of computer vision, these images are referred to as _adversarial images_.
-
+Unfortunately, vision models tend to backpropagate very noisy gradients in the input space, making them almost useless for reconstructing natural images. CNNs and ViT Vision models rely mostly on jittered patterns to capture the semantics of images, and nothing prevents activation maximization from falling into equally jittered local optima, completely overriding the prototype buffer with an unnatural, noisy, high-frequency visual gibberish. In the field of computer vision, these images are referred to as _adversarial images_. Adversarials have been an active area of research in deep learning, precisely because neural networks are often more akin to black-box models rather than explainable ones.
 
 <a data-figure-ref="fig-adversarial-gradient-ascent"></a> shows an example of
-adversarial prototype I have generated with the smallest ResNet-18 model, probing
-for a random direction in its pre-logits latent space $\mathbb{R}^{512}$.
-Similar results arise on DINOv3 models, too, regardless of image buffer
-initialization (random or zeros). Other prompted directions corresponding to individual logits look the same as well.
+adversarial prototype I have generated with Microsoft's smallest ResNet-18 model, probing for a random direction in its pre-logits latent space $\mathbb{R}^{512}$.
+Similar results arise on more recent models, too, regardless of image buffer initialization (random or zeros). Other prompted directions corresponding to individual logits look the same as well.
+
 
 <figure id="fig-adversarial-gradient-ascent" class="figure-narrow">
 	<img
@@ -117,26 +58,13 @@ initialization (random or zeros). Other prompted directions corresponding to ind
 
 This poses a serious problem to gradient ascent approaches, because iteratively updating the pixels of a randomly initialized source image leads to high-frequency visual gibberish that completely ignores the reality of images taken from real-world physical scenes a.k.a. _natural images_.
 
-### Regularizing in model input space
 
-Fortunately, all is not lost. Numerous pre-2020 research results tackle prototype generation for convolutional networks.
-
-
-:::note
-I will not rewrite here the plentiful literature comprised of various proposed strategies to circumvent adversarial images. Both @Nguyen2019UnderstandingVisualizing and @olah2017featureVisualization provide comprehensive reviews, for example.
-:::
-They all involve some form of regularization in the model input space to guide the produced images, which is expected. Most of them aim to curb parasitic high frequencies, by the means of various techniques (for example directly in the gradients, or in the buffers; or indirectly via intermediary image transforms interleaved with gradient steps). More on that in subsequent posts.
-
-{/* ### TODO: Append ResNet attempts
-Figure goes here */}
-
-## The current state of feature visualization
+## Dispatches of the latest computer vision developments
 
 To understand the overall trend in machine learning research that has been unrolling since the publication of the blog posts about feature visualization on Distill, though, one must take a step back. Vision models shifted from mere discriminative image neural classifiers in 2015 to task-agnostic vision models capable of producing universal, dense image maps in 2025.
 
-### The shift in computer vision paradigm
 
-#### Architectural breakthroughs
+### Architectural breakthroughs
 In the course of a global acceleration in machine learning research, the advent of the Transformers architecture [@vaswani2017attention] and its [attention](<https://en.wikipedia.org/wiki/Attention_(machine_learning)>)-based mechanism have completely overhauled natural language processing. The prior language processing state-of-the-art models emanated from cumbersome recurrent neural networks (RNNs) that were very difficult to train, mostly due to gradient vanishing, and, as far as I can remember, they did not perform well in practice. But the Transformers was the first showing never-seen-before capabilities, such as being able to tell apart what "it" refers to in the sentence "The animal did not cross the road because it was too tired". Transformers need no introduction anymore.
 
 The field of computer vision was revolutionized the same way, it only took a couple more years to be formalized by the architecture known as ViT (visual Transformers) [@dosovitskiy2021vit]. While early state-of-the-art vision models relied on learnable *convolutions* (inspired from signal processing) made capturing correlations and pattern recognition native to the architecture, they suffered from a structural pitfall: it takes many layers for the receptive field of downstream neurons to receive inputs from pixels far apart in the image. On the other hand, ViTs slice an images into small blocks upfront (much like the JPEG coding algorithm), and proceeds to embed those blocks and compare them the same way Transformers compare text tokens, all at once from the first layer on.
@@ -146,7 +74,7 @@ Convolutions encode a form of scanning process: depending on the size of the win
 
 Nowadays ViTs have largely taken over vision tasks underpins most modern neural image processing. Convolutional neural networks have somewhat fallen into disfavor, for a good reason though: Transformers are more versatile, perform usually better and and allow to combine tokens of virtually any modality, from texts and images alike.
 
-#### Supervision breakthroughs
+### Supervision breakthroughs
 Another important trend in image processing is often disregarded and way less understood in these modern times, because it is more sublte and maybe less intuitive.
 
 
@@ -162,7 +90,7 @@ A very nice review of the iterative research about avoiding supervision and leve
 So, in other words, transitioning from discriminative supervised learning to soft, self-supervised _knowledge distillation_ learning definitely has had a lot to do with improvements in recent state-of-the-art models. Also, over the course of the last five years or so, scaling up both the neural networks and the datasets used probably player a big role in improving those representations.
 
 
-### Recent developments in interpretability
+## The current state of computer vision interpretability
 
 My personal perspective is that computer vision as a domain now elicits far less curiosity about the models' inner working principles and interpretability than it used to do when convolutions were the norm, and it has gotten dragged forward by fast-paced developments driven by a sudden financial interest in the field of natural language processing.
 
