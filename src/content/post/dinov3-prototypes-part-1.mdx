@@ -1,5 +1,5 @@
 ---
-title: "A general retrospect on feature visualization"
+title: "A general presentation on feature visualization"
 toc: true
 publishDate: 2026-06-22
 description: "On the recent advancements in computer vision interpretability"
@@ -41,7 +41,7 @@ Convolutions encode a form of scanning process: depending on the size of the win
 Nowadays ViTs have largely taken over vision tasks underpins most modern neural image processing. Convolutional neural networks have somewhat fallen into disfavor, for a good reason though: Transformers are more versatile, perform usually better and and allow to combine tokens of virtually any modality, from texts and images alike.
 
 ### Supervision breakthroughs
-Another important trend in image processing is often glossed over, because it is more sublte and maybe less intuitive.
+Another important trend in image processing is often glossed over, because it is more sublte and maybe less intuitive than purely architecutral matters, and less catchy than the notion of Transformers.
 
 
 In the 2020's, a series of successive novel approaches in unsupervized contrastive learning from Deep Clustering [@caron2019deepclusteringunsupervisedlearning], to SimCLR [@chen2020simpleframeworkcontrastivelearning] to BYOL [@grill2020bootstraplatentnewapproach] to Barlow Twins [@zbontar2021barlowtwinsselfsupervisedlearning], to DINO [@emerging2021dinov1; @oquab2024dinov2; @simeoni2025dinov3], the quality of visual representations improved dramatrically, enabling better generalization compared to models from the mid-2010's.
@@ -94,13 +94,21 @@ But training a neural network or input data alike requires stabilizing the proce
 
 Fortunately, almost as soon as the first successful vision models performed decently well, researchers looked for effective strategies to interpret neurons and get a better grasp at the models' internals, and this pushed for efficient image regularizers to produce interpretable images.
 
+:::note
+I will not rewrite here the plentiful literature comprised of various proposed strategies to circumvent adversarial images. Both @Nguyen2019UnderstandingVisualizing and @olah2017featureVisualization provide comprehensive reviews.
+:::
+
+
+Since then, there have been many papers showcasing these otherwordly visuals crafted from various deep learning models (mostly convolutional ones). WHich brings me to the next section of this introductory post.
+
+
 
 
 ## The current state of computer vision interpretability
 
-My personal perspective is that computer vision as a domain now elicits far less curiosity about the models' inner working principles and interpretability than it used to do when convolutions were the norm, and it has gotten dragged forward by fast-paced developments driven by a sudden financial interest in the field of natural language processing.
+My personal perspective is that computer vision as a domain now elicits far less curiosity about the models' inner working principles and interpretability than it used to when convolutional networks were the norm.
 
-I think an indicative example of that trend is the renowned [Transformer Circuits Thread](https://transformer-circuits.pub/) has entirely shifted from computer vision to NLP nowadays. It seems that vision models have now become a commodity taken for granted, that gets incorporated in all major new image-text model released out there, while the latest advancements in natural language processing took entire control on the AI race and monopolized all the *attention* (pun intended). Prototypes seem to be the remnants of a forgotten experiment. Mechanistic interpretability now focuses on other means of breaking down neural networks, like circuits, monosemanticity, alignment, safety, etc., but way less on visualization and inversion.
+I think an indicative example of that trend is the renowned [Transformer Circuits Thread](https://transformer-circuits.pub/) has entirely shifted from computer vision to NLP nowadays. It seems that vision models have now become a commodity taken for granted, that gets incorporated in all major new image-text model released out there, while the latest advancements in natural language processing took entire control on the AI race and monopolized all the *attention* (pun intended). Prototypes seem to be the remnants of a forgotten experiment. Mechanistic interpretability now focuses on other means of breaking down neural networks (mostly LLMs), like circuits, monosemanticity, alignment, safety, etc., but way less on visualization and inversion. And the research either lags behind the best model's capabilities, or is monopolized by the AI labs that produce it because they also produce the models.
 
 
 Circling back to prototypes, despite the aforementioned advancements in self-supervised learning, not many groundbreaking achievements have happened since the late-2010's when it comes to prototype generation in computer vision. As stated above, that area of research seems to have fallen out of use. 

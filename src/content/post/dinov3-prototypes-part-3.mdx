@@ -134,9 +134,7 @@ The DINOv3 ViT-backbone uses $14\times 14$-pixel patches with a stride of 14, wh
 Fortunately, all is not lost. Numerous pre-2020 research results tackle prototype generation for convolutional networks.
 
 
-:::note
-I will not rewrite here the plentiful literature comprised of various proposed strategies to circumvent adversarial images. Both @Nguyen2019UnderstandingVisualizing and @olah2017featureVisualization provide comprehensive reviews, for example.
-:::
+
 They all involve some form of regularization in the model input space to guide the produced images, which is expected. Most of them aim to curb parasitic high frequencies, by the means of various techniques (for example directly in the gradients, or in the buffers; or indirectly via intermediary image transforms interleaved with gradient steps). More on that in subsequent posts.
 
 {/* ### TODO: Append ResNet attempts
