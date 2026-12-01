@@ -30,15 +30,13 @@ To _visualize_ features in the context of machine learning research, means to sy
 
 [^note-on-fire-modes]: Said chosen groups can mean a specific neuron, or a collection of designated neurons. Distill's article _The Building Blocks of Interpretability_ [@olah2018buildingBlocks] showcases some neuron grouping choices for activation maximization.
 
-
-Almost as soon as the first successful vision models performed decently well, researchers came up with effective strategies to interpret neurons and get a better grasp at the models' internals. The most obvious (and almost sole) technique used is by gradient ascent in the input space with a frozen model, which is the exact same process as training, a.k.a. optimizing the network, but for the input parameters instead of the model parameters. But training a neural network requires oversight, otherwise, the well-known phenomenon of overfitting happens fast. Of course, this oversight can be emulated by means of *regularization*, which is adding a loss term to the objective to stabilize the training to avoid degenerate solutions. Optimizing inputs is no exception to that rule.
-
+The most obvious (and almost sole) technique used is by gradient ascent in the input space with a frozen model, which is the exact same process as training, a.k.a. optimizing the network, but for the input parameters instead of the model parameters.
 
 Unfortunately, vision models tend to backpropagate very noisy gradients in the input space, making them almost useless for reconstructing natural images. CNNs and ViT Vision models rely mostly on jittered patterns to capture the semantics of images, and nothing prevents activation maximization from falling into equally jittered local optima, completely overriding the prototype buffer with an unnatural, noisy, high-frequency visual gibberish. In the field of computer vision, these images are referred to as _adversarial images_. Adversarials have been an active area of research in deep learning, precisely because neural networks are often more akin to black-box models rather than explainable ones.
 
 <a data-figure-ref="fig-adversarial-gradient-ascent"></a> shows an example of
 adversarial prototype I have generated with Microsoft's smallest ResNet-18 model, probing for a random direction in its pre-logits latent space $\mathbb{R}^{512}$.
-Similar results arise on more recent models, too, regardless of image buffer initialization (random or zeros). Other prompted directions corresponding to individual logits look the same as well.
+Similar results arise on more recent models, too, regardless of image buffer initialization (random or zeros).
 
 
 <figure id="fig-adversarial-gradient-ascent" class="figure-narrow">
@@ -56,7 +54,11 @@ Similar results arise on more recent models, too, regardless of image buffer ini
 	</figcaption>
 </figure>
 
-This poses a serious problem to gradient ascent approaches, because iteratively updating the pixels of a randomly initialized source image leads to high-frequency visual gibberish that completely ignores the reality of images taken from real-world physical scenes a.k.a. _natural images_.
+So, this phenomenon poses a serious problem to gradient ascent approaches, because iteratively updating the pixels of a randomly initialized source image leads to high-frequency visual gibberish that completely ignores the reality of images taken from real-world physical scenes a.k.a. _natural images_.
+
+But training a neural network or input data alike requires stabilizing the process. otherwise, the well-known phenomenon of overfitting happens fast. Of course, this stabilization can be emulated by means of *regularization*, which is adding a loss term to the objective to stabilize the training to avoid degenerate solutions. Neural networks often use more elaborate procedures like momentum-based update steps instead of a real regularization term in the loss. Optimizing input images to create is no exception to that rule.
+
+Fortunately, almost as soon as the first successful vision models performed decently well, researchers looked for effective strategies to interpret neurons and get a better grasp at the models' internals, and this pushed for efficient image regularizers to produce interpretable images.
 
 
 ## Dispatches of the latest computer vision developments
