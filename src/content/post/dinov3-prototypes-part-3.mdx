@@ -119,14 +119,13 @@ Keep in mind that the plot is log-scaled. Components of smaller wavelengths vect
 The takeaway lesson from this reality about natural images is that in order to forge newer images from scratch using an algorithmic process, keeping the spectrum under scrutiny so it does not deviate too much from the expected distribution is a good idea.
 
 
-## Procedure
+## Prototype optimization
 
 
-### How feature visualization works
+### Formalized procedure
 
-Let's take a step back and look into prototype optimization from a neutral angle.
 
-One of the simplest ideas to compute _prototype images_ is to treat the model as a (differentiable) black box processing its input space, and the exposed outputs.
+The straightforward approach to compute _prototype images_ of a vision encoder is to treat the model as a (differentiable) black box processing its input space, and steering the inputs to get the desired outputs.
 
 
 To set the stage, let $f$ be a provided, trained, frozen neural network accepting images in (a subset of) $\mathcal{X} = \mathbb{R}^{C \times W \times H}$ in input, that returns output vectors $\mathcal{Y} \ni \mathbf{y} = f(\mathbf{x})$. To find a prototype $\tilde{\mathbf{x}}$ in input space for some objective function $s: \mathcal{Y} \rightarrow \mathbb{R}$ means to solve
@@ -161,17 +160,24 @@ Naively deriving a solution to the above mathematical problem implicitely assume
 
 Neuran networks are, generally, _not_ designed to derive their inputs from the latent space representationsn, simply because they are usually not invertible. They are encoders, designed to be a sort of destructive, local-sensitive hash algorithm[^note-highly-specific-reversible-nn].
 
-[^note-similarity-transformers-hash]: The analogy with hash functions is limited because while neural networks usually seek to preserve and reorganize information so that it is stable to local noise in the continuous input variables, cryptographic hashes irreversibly destroy evidence of similarity and reshuffle discrete inputs.
-
-Rather, they are optimized to aggregate visual cues and compress information from the inputs into more and more abstract latent representations of densely packed numbers layer after layer, that are supposed to be more or less invariant to semantic-preserving changes in the input space (for example, we expect the representations of a flipped image to lie close to the original, because the visual content is close). These latents are useful for downstream prediction tasks. The forefront convolutional kernels in CNNs, and the patch embedding kernels in ViTs, usually look like Gabor filters or random noise patches [@alexnet2012; @dosovitskiy2021vit].
-
-Because of that, the legacy convolutional aggregation strategy resembles an elaborate interferometry system detecting edges and alignments of visual patterns [@zeiler2014visualizingCNNs], whereas the Transformer-based aggregation strategy (consisting in gradually refining the residual stream latents) is more reminiscent of internal state buffers in cryptographic hash algorithms such as AES[^note-similarity-transformers-hash].
-
 [^note-highly-specific-reversible-nn]: Except highly-specific architectures designed from the ground-up to also be able to possibly process the data in reverse, like Variational Auto-Encoders.
 
-To illustrate this fact about forefront kernels, <a data-figure-ref="fig-first-layer-filters"></a> shows RGB visualizations of front-end filters in Microsoft's 2015 smallest Resnet classification model [@2016resnet] (an image classifier trained on ImageNet-1K [@imagenet1k2012; @imagenet2009]) and the two smallest variants of Meta's 2025 DINOv3 ConvNeXt-backend and ViT-backend unsupervised models. For reference, the weights addresses of the HuggingFace models object hierarchy are specified in the below table.
 
-ResNet-18's weights have significantly smoother kernels resembling [Gabor filters](https://en.wikipedia.org/wiki/Gabor_filter), as expected (the same kind of Gabor-like kernels appeared in AlexNet as well, the first convolutional neural network successfully trained at scale on a large and diverse collection of natural images). Meanwhile, state-of-the-art DINOv3 filters seem to capture very noisy patterns, judging by human perception standards. I guess that's expected as well, because unlike convolution kernels, patch embedding kernels have to capture details at the edge of patch borders, whereas convolution filters tend to focus most of their energy in the center, and convoluting does the rest. 
+[^note-similarity-transformers-hash]: The analogy with hash functions is limited because while neural networks usually seek to preserve and reorganize information so that it is stable to local noise in the continuous input variables, cryptographic hashes irreversibly destroy evidence of similarity and reshuffle discrete inputs.
+
+Rather, they are optimized to aggregate visual cues and compress information from the inputs into more and more abstract latent representations of densely packed numbers layer after layer, that are supposed to be more or less invariant to semantic-preserving changes in the input space (for example, we expect the representations of an image and its flipped counterpart to match closely, because the visual content is close).
+
+
+In order to do so, legacy convolutional aggregation process happening throughout layers resembles an elaborate interferometry system that detect edges and patterns and alignment of objects [@zeiler2014visualizingCNNs], whereas the Transformer-based aggregation across the residual strem is more reminiscent of state buffers of cryptographic hash algorithms tha tgradually mix in information from all parts of the inputs into a gradually refined final state [^note-similarity-transformers-hash].
+
+
+As a side effect, the forefront-facing convolutional kernels in CNNs usually look like [Gabor filters](https://en.wikipedia.org/wiki/Gabor_filter) [@alexnet2012; @dosovitskiy2021vit], whereas the patch embedding kernels in ViTs look like random noise patterns of various granularity levels, to project inputs in many lower-resolution views of the patch tokens.
+
+:::note
+The DINOv3 ViT-backbone uses $14\times 14$-pixel patches with a stride of 14, whereas the ConvNeXt-backbone variant uses $4\times 4$-pixel patches with a stride of 4, similarly to a ViT, making the comparison meaningful. On the other hand the legacy ResNet architecture uses conventional $7\times 7$ kernels with a stride of 2.
+:::
+
+As an illustration, <a data-figure-ref="fig-first-layer-filters"></a> shows RGB visualizations of front-end filters in Microsoft's 2015 smallest Resnet classification model [@2016resnet] and the two smallest variants of Meta's 2025 DINOv3 ConvNeXt-backend and ViT-backend unsupervised models [@simeoni2025dinov3]. For reference, the weights addresses of the HuggingFace models object hierarchy are specified in the below table.
 
 | Model  | Front-end weights path |
 | ------ | ------ |
@@ -180,9 +186,7 @@ ResNet-18's weights have significantly smoother kernels resembling [Gabor filter
 | DINOv3 ViT | `.model.stages.get_submodule('0').downsample_layers.get_submodule('0').weight` |
 
 
-:::note
-The DINOv3 ViT-backbone uses $14\times 14$-pixel patches with a stride of 14, whereas the ConvNeXt-backbone variant uses $4\times 4$-pixel patches with a stride of 4, similarly to a ViT, making the comparison meaningful. On the other hand the legacy ResNet architecture uses conventional $7\times 7$ kernels with a stride of 2, thereby actually scanning the input image.
-:::
+
 
 <figure id="fig-first-layer-filters" class="figure-grid figure-grid-three">
 	<div class="figure-grid-images">
