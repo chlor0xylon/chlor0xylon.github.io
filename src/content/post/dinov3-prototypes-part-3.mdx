@@ -251,20 +251,19 @@ This phenomenon poses a serious problem to procedures leveraging gradient ascent
 But one has to remember that training a neural network requires stabilizing in the process. Otherwise, the well-known phenomenon of overfitting can lead the network in degenerate states. As every one knows, this stabilization can be emulated by means of *regularizing* the search space, which is achieved by adding a loss term to the objective to exercize a "pressure" in the walk in parameter space during training and avoid these degenerate solutions altogether. Neural networks often use more elaborate procedures like momentum-based update steps instead of a real regularization term in the loss.
 
 Optimizing inputs to a neural network is no exception to that rule. The same solutions can be efficiently leveraged to circumvent adversarial results. Fortunately, researchers have been looked into effective strategies to favor interpretable motifs. The pre-2020 literature is plentiful in strategies to do so. Both @Nguyen2019UnderstandingVisualizing and @olah2017featureVisualization provide comprehensive reviews. Examples mainly fall into three categories:
-- Additional loss terms aimed at curbing parasitic high frequencies
-- Robustness transformations on the image buffers
-- Prior image models such as explicit parametrizations
+- Additional loss terms on the image buffers
+- Robustness transformations on the image buffers (rotating, rescaling, jittering, etc.)
+- Prior image models such as explicit parametrizations (Gaussian mixtures, Laplacian pyramids, etc.)
 
-Many proposed approaches combine several of these ideas. Many ideas also come in several variants, such as whether to include some transformations in the forward pass, whether to apply transformations on the image buffers or in the gradients, etc.
+Many proposed approaches combine several of these ideas. Many ideas also come in several execution and orchestration variants at runtime, so to speak. For instance:
+- whether to include some transformations in the forward pass or afterward
+- whether to apply robustness transformations on the image buffers or in the gradients
 
-
-There is a caveat, though. How well a regularizer works depends mainly on a given model to work with, because the prior encoded by a regularizer thwarts the gradients provided by the model. What matters is whether the prior suppresses the frequencies where that model's gradient puts its noise. 
-
-
-
+Some constraints can also be relaxed into loss terms, and conversely loss terms can be hardened into constraints (e.g. a high-frequency penalty in the loss can be hardened into a smoothness constraint, enforced by blurring the image after each step).
 
 
-### In frequency space
+There is a caveat, though. How well a regularizer works is closely linked to an encoder in use, because the prior encoded by a regularizer thwarts the gradients provided by the model. What matters is whether the prior suppresses the frequencies where that model's gradient puts its noise. There exists no universal closed-form image regularizer that could tell apart a valid image from an invalid one, otherwise the problem would be trivially solved. We can only attempt to characterize clear discriminators using *attributes* that match the world's signals better, like frequency analysis.
+
 
 
 # References
