@@ -9,10 +9,10 @@ tags: [machine learning, interpretability, computer vision]
 
 This is the third part of a series on reproducing recent advancements in computer vision interpretability. In the [first part](/posts/dinov3-prototypes-part-1/), I made a brief recap of the history of feature visualization and modern vision models. In the [second part](/posts/dinov3-prototypes-part-2/), I presented a writeup of how I researched a way to learn a dictionary of concepts at scale using an online learning strategy, from DINOv3 latents on ImageNet-1K. Now comes the hard part, where, I outline the procedure I came up with to generate prototype images from image latents.
 
-
 ## Methodology & implementation details
 
-Let's start by outlining the general architecture. Once the first stage is complete and the dictionary is learned, the objective is to invert a latent into an image.
+Let's first set the stage by outlining the general architecture involved in the coming write-up. Once dictionary learning is complete, we can use the latents vectors as targets to recreate an image. But for the sake of testing and iterating on the actual image process creation, we can also use latents from raw images to eliminate any bias or poisoning in the latents used to prototype the gradient ascent on inputs.
+
 
 <figure id="fig-methodology-svg" class="figure-wide">
 	<img
@@ -29,16 +29,102 @@ Let's start by outlining the general architecture. Once the first stage is compl
 
 
 
+## A primer about signal processing with natural images
+
+Natural images are signals. Signals can be analyzed, in particular, they can be decomposed into their Fourier components. This is taught in all undergrad image processing courses nowadays, but the idea of analyzing the spectrum of images is not recent at all and arguably became meaningful as numerical images became more common. For instance, in <a data-figure-ref="fig-spectrum-example"></a>, I plotted the spectrum magnitude of three photographs from ImageNet-1K. The spectrul distinctly mirrors visual features present in the corresponding image, such as meshes, steep gradients, details, gradients, etc.
+
+<figure id="fig-spectrum-example" class="figure-wide">
+	<img
+		src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1796227102/spectra_erpo1b.webp"}
+		alt="Some sample images and their spectrum"
+	/>
+	<figcaption>
+		<span class="label"></span>
+		Some sample images and their spectrum
+	</figcaption>
+</figure>
+The plots are log-space. In reality, much like sound signals, discarding most high frequencies leaves an image perfectly recognizable, albeit to the detriment of details and sharp edges. That property is widely exploited by lossy compression algorithms in codecs like MP3 or JPEG. MP3 encoders often crop the stream in frequency space (thresholds vary depending on the chosen bitrate). JPEG photos display artefacts around sharp edges due to the encoders aggressively discarding high-frequency modes at low quality settings (thresholds depend on the quantization matrix in use).
+
+
+I found a few old papers [@ruderman1994statistics; @oppenheim1981importance; @torralba2003statistics] exploring the properties of the spectrum of natural images (a.k.a., mostly photographs). A few prominent facts are worth noting in this corpus of research:
+- The magnitude of the spectrum of natural images typically decreases exponentially and follows a power law.
+- The phase is typically much more informative and important than the magnitude for an image to remain interpretable by humans.
+- The spectral statistics are not isotropic and show strong bias in vertical and horizontal directions, in particular man-made objects representations which feature edges, symmetries, angles, etc.
+
+The second point is easy to see with a classic experiment: swapping the magnitude and phase of two given images: $\tilde{I} = \text{FFT}^{-1}(|\text{FFT}(I_1)| \odot \angle \text{FFT}(I_2))$. Hereafter I reproduced this using the previous flower and lighthouse images as inputs. The resulting image depicts very clearly the remnants of a flower, while the lighthouse is completely gone.
+
+
+<figure id="fig-spectra-mixin" class="figure-narrow">
+	<img
+		src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1796231394/mix_freq_8213_3300_yr8s0m.webp"}
+		alt="Composition of flower phase with lighthouse magnitude"
+	/>
+	<figcaption>
+		<span class="label"></span>
+		Composition of flower phase with lighthouse magnitude
+	</figcaption>
+</figure>
+
+
+In hindsight, it make sense, provided the magnitude fluctuates little around an expected profile, the phase is what allows interferences to happen and "compose" the features in an image.
+
+<figure id="fig-maco-scramble" class="figure-narrow">
+	<video
+		src="https://res.cloudinary.com/dogzrw06b/video/upload/v1796290374/radial_reveal_8213_jj3zqv.mp4"
+		autoplay
+		loop
+		muted
+		playsinline
+		controls
+	></video>
+	<figcaption> 
+		<span class="label"></span>
+		Radial reveal of the flower's phase components starting from random noise, at fixed magnitudes. Initial phase sampled from uniform random noise.
+	</figcaption>
+</figure>
+
+<figure id="fig-how-to-draw-an-owln" class="figure-narrow">
+	<img
+		src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1796233154/How_to_draw_an_owl_i1ftkz.webp"}
+		alt="How to draw an owl (analogy)"
+	/>
+	<figcaption>
+		<span class="label"></span>
+		How to draw an owl (analogy)
+	</figcaption>
+</figure>
 
 
 
-[Usearch](https://github.com/unum-cloud/usearch)
+What this entails is that for an artificial image to be handcrafted by an algorithm, mastering its phase is more important than its magnitude. This idea was put to use by the MACO algorithm [@fel2023unlocking] which parametrizes prototypes only with the phase of their Fourier transforms, and hardcodes the magnitude with the average magnitude of natural images. I'll get back to this. Hereafter I reproduced the computation on ImageNet-1K from the whitened dataset using the image channels mean and standard deviation used by most image models, including Resnet and DINO families in particular. Averaged over 32768 images drawn at random in the dataset, here what comes out:
+
+<figure id="fig-how-to-draw-an-owln" class="figure-large">
+	<img
+		src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1796308195/imagenet_spectrum_rgb_moisan_ixvmoy.png"}
+		alt="Average spectrum of ImageNet-1K"
+	/>
+	<figcaption>
+		<span class="label"></span>
+		Average spectrum of ImageNet-1K, for all three RGB channels
+	</figcaption>
+</figure>
 
 
+:::note
+Before averaging, the images go through standardization then windowing using Moisan's method [@moisan2011periodic] to mitigate the cross-shaped frequency components in the spectrum.
+:::
 
+Keep in mind that the plot is log-scaled. Components of smaller wavelengths vector, that ripple and oscillate faster in space (around the edges and angles) have a magnitude several orders of magnitude smaller than larger wavelengths and lower frequency (near the center).
+
+The takeaway lesson from this reality about natural images is that in order to forge newer images from scratch using an algorithmic process, keeping the spectrum under scrutiny so it does not deviate too much from the expected distribution is a good idea.
+
+
+## Procedure
 
 
 ### How feature visualization works
+
+Let's take a step back and look into prototype optimization from a neutral angle.
 
 One of the simplest ideas to compute _prototype images_ is to treat the model as a (differentiable) black box processing its input space, and the exposed outputs.
 
@@ -140,10 +226,14 @@ They all involve some form of regularization in the model input space to guide t
 {/* ### TODO: Append ResNet attempts
 Figure goes here */}
 
-===========
 
 The regularizer works in pixel space, but how well it works depends on the model, because its prior fights the gradients provided by the model. What matters is whether the prior suppresses the frequencies where that model's gradient puts its noise. 
 
+
+
+
+
+### In frequency space
 
 
 # References
