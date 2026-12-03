@@ -46,7 +46,7 @@ Natural images are signals. Signals can be analyzed, in particular, they can be 
 The plots are log-space. In reality, much like sound signals, discarding most high frequencies leaves an image perfectly recognizable, albeit to the detriment of details and sharp edges. That property is widely exploited by lossy compression algorithms in codecs like MP3 or JPEG. MP3 encoders often crop the stream in frequency space (thresholds vary depending on the chosen bitrate). JPEG photos display artefacts around sharp edges due to the encoders aggressively discarding high-frequency modes at low quality settings (thresholds depend on the quantization matrix in use).
 
 
-I found a few old papers [@ruderman1994statistics; @oppenheim1981importance; @torralba2003statistics] exploring the properties of the spectrum of natural images (a.k.a., mostly photographs). A few prominent facts are worth noting in this corpus of research:
+I found a few old papers [@ruderman1994statistics; @oppenheim1981importance; @torralba2003statistics] exploring the properties of the spectrum of natural images (i.e., mostly photographs). A few prominent facts are worth noting in this corpus of research:
 - The magnitude of the spectrum of natural images typically decreases exponentially and follows a power law.
 - The phase is typically much more informative and important than the magnitude for an image to remain interpretable by humans.
 - The spectral statistics are not isotropic and show strong bias in vertical and horizontal directions, in particular man-made objects representations which feature edges, symmetries, angles, etc.
@@ -96,7 +96,7 @@ In hindsight, it make sense, provided the magnitude fluctuates little around an 
 
 
 
-What this entails is that for an artificial image to be handcrafted by an algorithm, mastering its phase is more important than its magnitude. This idea was put to use by the MACO algorithm [@fel2023unlocking] which parametrizes prototypes only with the phase of their Fourier transforms, and hardcodes the magnitude with the average magnitude of natural images. I'll get back to this. Hereafter I reproduced the computation on ImageNet-1K from the whitened dataset using the image channels mean and standard deviation used by most image models, including Resnet and DINO families in particular. Averaged over 32768 images drawn at random in the dataset, here what comes out:
+What this entails is that for an artificial image to be handcrafted by an algorithm, controlling its phase is more important than its magnitude (provided the magnitude follows a realistic distribution to start with). Hereafter I reproduced the computation on ImageNet-1K from the whitened dataset using the image channels mean and standard deviation used by most image models, including Resnet and DINO families in particular. Averaged over 32768 images drawn at random in the dataset, here what comes out:
 
 <figure id="fig-how-to-draw-an-owln" class="figure-large">
 	<img
@@ -111,21 +111,21 @@ What this entails is that for an artificial image to be handcrafted by an algori
 
 
 :::note
-Before averaging, the images go through standardization then windowing using Moisan's method [@moisan2011periodic] to mitigate the cross-shaped frequency components in the spectrum.
+Before computing the shifted spectrum, the images go through standardization then windowing using Moisan's method [@moisan2011periodic] to mitigate the cross-shaped frequency components in the spectrum.
 :::
 
-Keep in mind that the plot is log-scaled. Components of smaller wavelengths vector, that ripple and oscillate faster in space (around the edges and angles) have a magnitude several orders of magnitude smaller than larger wavelengths and lower frequency (near the center).
+Keep in mind that the plot is log-scaled. Components of smaller wavelengths vector, that ripple and oscillate faster in space have a magnitude several orders of magnitude smaller than larger wavelengths and lower frequency.
 
-The takeaway lesson from this reality about natural images is that in order to forge newer images from scratch using an algorithmic process, keeping the spectrum under scrutiny so it does not deviate too much from the expected distribution is a good idea.
+The takeaway lesson from this reality about natural images is that in order to forge newer images from scratch using an algorithmic process, keeping the spectrum under scrutiny so it does not deviate too much from the expected distribution is a good idea. This approach was put to use by the MACO algorithm [@fel2023unlocking] which parametrizes prototypes only with the phase of their Fourier transforms, and hardcodes the magnitude with the average magnitude of natural images. I'll get back to this.
 
 
 ## Prototype optimization
 
 
-### Formalized procedure
+### Formalization
 
 
-The straightforward approach to compute _prototype images_ of a vision encoder is to treat the model as a (differentiable) black box processing its input space, and steering the inputs to get the desired outputs.
+The straightforward approach to computing _prototype images_ of a vision encoder is to exploitable the intrinsic differentiability of the vision encoder and treat it as a black box oracle, while steering the inputs to get the desired outputs.
 
 
 To set the stage, let $f$ be a provided, trained, frozen neural network accepting images in (a subset of) $\mathcal{X} = \mathbb{R}^{C \times W \times H}$ in input, that returns output vectors $\mathcal{Y} \ni \mathbf{y} = f(\mathbf{x})$. To find a prototype $\tilde{\mathbf{x}}$ in input space for some objective function $s: \mathcal{Y} \rightarrow \mathbb{R}$ means to solve
@@ -138,7 +138,7 @@ $$
 
 which translates to "finding an input that represents its class or target latent representation perfectly according to measure $s$".
 
-The objective $s$ can typically be:
+The objective $s$ can typically represent:
 
 - the logit at index $k$: $s(\mathbf{y}) = \mathbf{y} \cdot \mathbf{e}_k$ (pre-softmax) in a classification model at the bottom of the network
 - the cosine of the angle between the output CLS token and a target vector $\mathbf{y}_0$ whose semantic meaning we're interested in: $s(\mathbf{y}) = \frac{\mathbf{y} \cdot \mathbf{y}_0}{\|\mathbf{y}\|\|\mathbf{y}_0\|}$, in a general feature extractor vision model
@@ -154,24 +154,25 @@ $$
 
 
 
-### The problem with raw gradients
+### How vision encoders perceive images
 
 Naively deriving a solution to the above mathematical problem implicitely assumes that the model's gradients driving the walk in its input space are sufficiently well-behaved to stabilize around images intelligible by humans. However, neural networks usually fall short of that.
 
-Neuran networks are, generally, _not_ designed to derive their inputs from the latent space representationsn, simply because they are usually not invertible. They are encoders, designed to be a sort of destructive, local-sensitive hash algorithm[^note-highly-specific-reversible-nn].
+Generally, neuron networks are _not_ designed to derive their inputs from the latent space representationsn, simply because they are usually not invertible. They are encoders, designed to be a sort of destructive, local-sensitive hash algorithm[^note-highly-specific-reversible-nn].
 
 [^note-highly-specific-reversible-nn]: Except highly-specific architectures designed from the ground-up to also be able to possibly process the data in reverse, like Variational Auto-Encoders.
 
 
-[^note-similarity-transformers-hash]: The analogy with hash functions is limited because while neural networks usually seek to preserve and reorganize information so that it is stable to local noise in the continuous input variables, cryptographic hashes irreversibly destroy evidence of similarity and reshuffle discrete inputs.
 
 Rather, they are optimized to aggregate visual cues and compress information from the inputs into more and more abstract latent representations of densely packed numbers layer after layer, that are supposed to be more or less invariant to semantic-preserving changes in the input space (for example, we expect the representations of an image and its flipped counterpart to match closely, because the visual content is close).
 
 
-In order to do so, legacy convolutional aggregation process happening throughout layers resembles an elaborate interferometry system that detect edges and patterns and alignment of objects [@zeiler2014visualizingCNNs], whereas the Transformer-based aggregation across the residual strem is more reminiscent of state buffers of cryptographic hash algorithms tha tgradually mix in information from all parts of the inputs into a gradually refined final state [^note-similarity-transformers-hash].
+In order to do so, convolutional models process images by aggregating filters in a way that resembles an elaborate interferometry system that detect edges and patterns and alignment of objects [@zeiler2014visualizingCNNs], whereas Transformer-based residual stream refinement throughout the layers is more reminiscent of state buffers of cryptographic hash algorithms that gradually mix in information from all parts of the until a definitive final state is reached at the end [@elhage2021mathematical] [^note-similarity-transformers-hash].
 
 
-As a side effect, the forefront-facing convolutional kernels in CNNs usually look like [Gabor filters](https://en.wikipedia.org/wiki/Gabor_filter) [@alexnet2012; @dosovitskiy2021vit], whereas the patch embedding kernels in ViTs look like random noise patterns of various granularity levels, to project inputs in many lower-resolution views of the patch tokens.
+[^note-similarity-transformers-hash]: The analogy with hash functions is limited because while neural networks usually seek to preserve and reorganize information so that it is stable to local noise in the continuous input variables, cryptographic hashes irreversibly destroy evidence of similarity and reshuffle discrete inputs.
+
+As a result of the training phase of vision encoders, the forefront-facing convolutional kernels in CNNs usually look like [Gabor filters](https://en.wikipedia.org/wiki/Gabor_filter) [@alexnet2012; @dosovitskiy2021vit], whereas the patch embedding kernels in ViTs look like random noise patterns of various granularity levels, to project inputs in many lower-resolution views of the patch tokens.
 
 :::note
 The DINOv3 ViT-backbone uses $14\times 14$-pixel patches with a stride of 14, whereas the ConvNeXt-backbone variant uses $4\times 4$-pixel patches with a stride of 4, similarly to a ViT, making the comparison meaningful. On the other hand the legacy ResNet architecture uses conventional $7\times 7$ kernels with a stride of 2.
@@ -217,21 +218,47 @@ As an illustration, <a data-figure-ref="fig-first-layer-filters"></a> shows RGB 
 </figure>
 
 
+### The problem with raw gradients
+
+An unfortunate side effect of the above is that vision models tend to backpropagate very noisy gradients in the input space, making them almost useless for reconstructing natural images. CNNs and ViT Vision models rely mostly on jittered patterns to capture the semantics of images, and nothing prevents activation maximization from falling into equally jittered local optima, completely overriding the prototype buffer with an unnatural, noisy, high-frequency visual gibberish. In the field of computer vision, these images are referred to as _adversarial images_.
+:::note
+An adversarial image designates the broader concept of an altered image (interpretable or not) that underwent intentional transformations to maximize an objective, like changing the output class through a classifier. Adversarials have been an active area of research in deep learning, precisely because neural networks are often more akin to a black-box than to an explainable process.
+:::
+
+<a data-figure-ref="fig-adversarial-gradient-ascent"></a> shows an example of
+adversarial prototype I have generated with Microsoft's smallest ResNet-18 model, probing for a random direction in its pre-logits latent space $\mathbb{R}^{512}$.
+Similar results arise on more recent models, too, regardless of image buffer initialization (random or zeros).
 
 
-### Regularizing in model input space
+<figure id="fig-adversarial-gradient-ascent" class="figure-narrow">
+	<img
+		src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1781602375/adversarial_resnet-18_i8rxxo.png"}
+		alt="Adversarial image produced by gradient ascent on ResNet-18, showing high-frequency colored noise with no recognizable object"
+		loading="lazy"
+		style="aspect-ratio: auto;"
+	/>
+	<figcaption>
+		<span class="label"></span>
+		An adversarial prototypes produced through ResNet-18 optimizing for a
+		randomly generated, sparse, positive latent vector. Out came utter visual gibberish.
+	</figcaption>
+</figure>
 
-Fortunately, all is not lost. Numerous pre-2020 research results tackle prototype generation for convolutional networks.
+This phenomenon poses a serious problem to procedures leveraging gradient ascent, because iteratively updating the pixels of an image may invariably lead to high-frequency visual gibberish  appearing, that completely ignore the reality of images taken from real-world natural images that we described earlier.
 
 
+### Regularizing inputs
+But one has to remember that training a neural network requires stabilizing in the process. Otherwise, the well-known phenomenon of overfitting can lead the network in degenerate states. As every one knows, this stabilization can be emulated by means of *regularizing* the search space, which is achieved by adding a loss term to the objective to exercize a "pressure" in the walk in parameter space during training and avoid these degenerate solutions altogether. Neural networks often use more elaborate procedures like momentum-based update steps instead of a real regularization term in the loss.
 
-They all involve some form of regularization in the model input space to guide the produced images, which is expected. Most of them aim to curb parasitic high frequencies, by the means of various techniques (for example directly in the gradients, or in the buffers; or indirectly via intermediary image transforms interleaved with gradient steps). More on that in subsequent posts.
+Optimizing inputs to a neural network is no exception to that rule. The same solutions can be efficiently leveraged to circumvent adversarial results. Fortunately, researchers have been looked into effective strategies to favor interpretable motifs. The pre-2020 literature is plentiful in strategies to do so. Both @Nguyen2019UnderstandingVisualizing and @olah2017featureVisualization provide comprehensive reviews. Examples mainly fall into three categories:
+- Additional loss terms aimed at curbing parasitic high frequencies
+- Robustness transformations on the image buffers
+- Prior image models such as explicit parametrizations
 
-{/* ### TODO: Append ResNet attempts
-Figure goes here */}
+Many proposed approaches combine several of these ideas. Many ideas also come in several variants, such as whether to include some transformations in the forward pass, whether to apply transformations on the image buffers or in the gradients, etc.
 
 
-The regularizer works in pixel space, but how well it works depends on the model, because its prior fights the gradients provided by the model. What matters is whether the prior suppresses the frequencies where that model's gradient puts its noise. 
+There is a caveat, though. How well a regularizer works depends mainly on a given model to work with, because the prior encoded by a regularizer thwarts the gradients provided by the model. What matters is whether the prior suppresses the frequencies where that model's gradient puts its noise. 
 
 
 

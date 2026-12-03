@@ -9,15 +9,13 @@ tags: [machine learning, interpretability, computer vision]
 
 Almost ten years ago, I once came across the famous machine learning blog [Distill.pub](https://distill.pub). At the time, this research blog stood at the forefront of computer vision interpretability research. To some extent it still does in 2026. I can't remember exactly how I stumbled upon it back then, but I wasn't knowledgeable in computer vision or even machine learning basics yet, and I clearly remember the technicality of the wwriting, the uncanny images, left me intrigued but also confused. I thought "What are those eerie visuals supposed to mean? What exactly do they represent? Mildly interesting, but weird still." I couldn't grasp at the significance of this work, so I archived the URL nonetheless for future reference. In retrospect, this blog came without clear pointers to reproducible code or numerical details, as seems to be the case for blog posts by current giant AI companies like Anthropic or OpenAI.
 
-And lately, I discovered it again by accident in the process of doing a literature review, so I decided to skim through it anew and catch up with the research with the benefit of hindsight, having more time and background knowledge to delve properly into the contents.
+And lately, I discovered it again almost by accident while doing a literature review, so I decided to skim through it anew and catch up with the research with the benefit of hindsight, having more time and background knowledge to delve properly into the contents.
 
 
 
 ## Introduction
 
-One of Distill's foundational articles is called _Feature Visualization_ [@olah2017featureVisualization]. It describes how neural networks designed for computer vision tasks can be probed to reverse-engineer the learned patterns cristallized into their weights after the training phase[^note-older-feature-viz].
-
-[^note-older-feature-viz]: Even in 2017, visualizing features by creating images to maximize activations wasn't exactly new. The numerous papers cited in Distill's _Feature Visualization_ is evidence of those previous attempts, some as early as 2009, even before [AlexNet](https://en.wikipedia.org/wiki/AlexNet)'s breakthrough.
+Two of Distill's foundational articles are _Feature Visualization_ [@olah2017featureVisualization] and _The Building Blocks of Interpretability_ [@olah2018buildingBlocks]. These two articles in particular, besides being fascinating to read, are part of a line of research that began in the early 2010s when neural networks (which were then starting to show strong performance on image-related tasks) began to undergo reverse-engineering attempts. These blog posts describe how neural networks designed for computer vision tasks could be probed in order to extract the patterns cristallized into their weights after the training phase back into meaningful visual cues [@simonyan2014deep; @mordvintsev2015inceptionism]
 
 I think it's safe to say the work carried out by Distill's authors has inspired many mechanistic interpretability endeavors in computer vision following the developments in convolutional neural networks. Other interesting works I've enjoyed reading on Distill comprise more specialized retroengineered vision mechanisms such as curve detectors [@cammarata2020curveDetectors] or spatial frequency edge detectors [@schubert2021highLowFrequencyDetectors] and differentiable image parametrizations [@mordvintsev2018differentiableParameterizations].
 
@@ -60,43 +58,11 @@ So, in other words, transitioning from discriminative supervised learning to sof
 ## Feature visualization
 
 
-To _visualize_ features in the context of machine learning research, means to synthesize images with patterns that maximize some given activations or outputs of a neural network (the said features), in order to gain insights about what the model perceives and how it "interprets" the inputs. In other words it's about finding _prototypical_ images that make particular neuron groups fire in a certain way[^note-on-fire-modes]. The proper mathematical term is _preimage_, but it has nothing to do with actual images made of pixels in the general sense, so to avoid that ambiguity I will henceforth refer to such artificial images simply as _prototypes_ in the remaining of this post, to stick to the literature's coined terminology.
+To _visualize_ features in the context of machine learning research, means to synthesize images with patterns that maximize some given activations or outputs of a neural network (the said features), in order to gain insights about what the model perceives and how it "interprets" the inputs. In other words it's about finding _prototypical_ images that make particular neuron groups fire in a certain way (for example, a whole layer, or a single neuron at a time). The proper mathematical term is _preimage_, but it has nothing to do with actual images made of pixels in the general sense, so to avoid that ambiguity I will henceforth refer to such artificial images simply as _prototypes_ in the remaining of this post, to stick to the literature's coined terminology.
 
-[^note-on-fire-modes]: Said chosen groups can mean a specific neuron, or a collection of designated neurons. Distill's article _The Building Blocks of Interpretability_ [@olah2018buildingBlocks] showcases some neuron grouping choices for activation maximization.
 
 The most obvious (and almost sole) technique used is by gradient ascent in the input space with a frozen model, which is the exact same process as training, a.k.a. optimizing the network, but for the input parameters instead of the model parameters.
 
-Unfortunately, vision models tend to backpropagate very noisy gradients in the input space, making them almost useless for reconstructing natural images. CNNs and ViT Vision models rely mostly on jittered patterns to capture the semantics of images, and nothing prevents activation maximization from falling into equally jittered local optima, completely overriding the prototype buffer with an unnatural, noisy, high-frequency visual gibberish. In the field of computer vision, these images are referred to as _adversarial images_. Adversarials have been an active area of research in deep learning, precisely because neural networks are often more akin to black-box models rather than explainable ones.
-
-<a data-figure-ref="fig-adversarial-gradient-ascent"></a> shows an example of
-adversarial prototype I have generated with Microsoft's smallest ResNet-18 model, probing for a random direction in its pre-logits latent space $\mathbb{R}^{512}$.
-Similar results arise on more recent models, too, regardless of image buffer initialization (random or zeros).
-
-
-<figure id="fig-adversarial-gradient-ascent" class="figure-narrow">
-	<img
-		src={"https://res.cloudinary.com/dogzrw06b/image/upload/v1781602375/adversarial_resnet-18_i8rxxo.png"}
-		alt="Adversarial image produced by gradient ascent on ResNet-18, showing high-frequency colored noise with no recognizable object"
-		loading="lazy"
-		style="aspect-ratio: auto;"
-	/>
-	<figcaption>
-		<span class="label"></span>
-		An adversarial prototypes produced by gradient ascent on ResNet-18 for a
-		randomly generated, sparse, positive latent vector with cosine alignment
-		objective. Out comes utter visual gibberish.
-	</figcaption>
-</figure>
-
-So, this phenomenon poses a serious problem to gradient ascent approaches, because iteratively updating the pixels of a randomly initialized source image leads to high-frequency visual gibberish that completely ignores the reality of images taken from real-world physical scenes a.k.a. _natural images_.
-
-But training a neural network or input data alike requires stabilizing the process. otherwise, the well-known phenomenon of overfitting happens fast. Of course, this stabilization can be emulated by means of *regularization*, which is adding a loss term to the objective to stabilize the training to avoid degenerate solutions. Neural networks often use more elaborate procedures like momentum-based update steps instead of a real regularization term in the loss. Optimizing input images to create is no exception to that rule.
-
-Fortunately, almost as soon as the first successful vision models performed decently well, researchers looked for effective strategies to interpret neurons and get a better grasp at the models' internals, and this pushed for efficient image regularizers to produce interpretable images.
-
-:::note
-I will not rewrite here the plentiful literature comprised of various proposed strategies to circumvent adversarial images. Both @Nguyen2019UnderstandingVisualizing and @olah2017featureVisualization provide comprehensive reviews.
-:::
 
 
 Since then, there have been many papers showcasing these otherwordly visuals crafted from various deep learning models (mostly convolutional ones). WHich brings me to the next section of this introductory post.
