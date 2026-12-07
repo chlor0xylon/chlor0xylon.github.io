@@ -1,30 +1,27 @@
 import fs from "node:fs";
 import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
+import partytown from "@astrojs/partytown";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@astrojs/tailwind";
+import { defineConfig } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
 import robotsTxt from "astro-robots-txt";
 import webmanifest from "astro-webmanifest";
-import { defineConfig } from "astro/config";
-import { expressiveCodeOptions } from "./src/site.config";
-import { siteConfig } from "./src/site.config";
-import partytown from "@astrojs/partytown";
-
+import rehypeCitation from "rehype-citation";
+import rehypeExternalLinks from "rehype-external-links";
+import rehypeKatex from "rehype-katex";
+import rehypeUnwrapImages from "rehype-unwrap-images";
 import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import { rehypeBasePath } from "./src/plugins/rehype-base-path";
 import { rehypeLinkCitationUrls } from "./src/plugins/rehype-link-citation-urls";
-import { remarkAlgorithm } from "./src/plugins/remark-algorithm";
 import { remarkAdmonitions } from "./src/plugins/remark-admonitions";
+import { remarkAlgorithm } from "./src/plugins/remark-algorithm";
 import { remarkFigureReferences } from "./src/plugins/remark-figure-references";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time";
-
-import rehypeExternalLinks from "rehype-external-links";
-import rehypeCitation from "rehype-citation";
-import rehypeKatex from "rehype-katex";
-import rehypeUnwrapImages from "rehype-unwrap-images";
+import { expressiveCodeOptions, siteConfig } from "./src/site.config";
 
 // Defaults to root; the deploy workflow sets BASE_PATH for subpath hosts
 // (GitHub Pages project sites). See "Base path" in the README.

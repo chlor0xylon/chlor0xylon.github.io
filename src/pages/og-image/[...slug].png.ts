@@ -1,3 +1,8 @@
+import { render } from "astro:content";
+import { Resvg } from "@resvg/resvg-js";
+import type { APIContext, InferGetStaticPropsType } from "astro";
+import satori, { type SatoriOptions } from "satori";
+import { html } from "satori-html";
 import JetBrainsMono from "@/assets/fonts/jetbrainsmono-regular.ttf";
 import NewsreaderItalic from "@/assets/fonts/newsreader-italic.ttf";
 import NewsreaderRegular from "@/assets/fonts/newsreader-regular.ttf";
@@ -5,11 +10,6 @@ import NewsreaderSemiBold from "@/assets/fonts/newsreader-semibold.ttf";
 import { getAllPosts } from "@/data/post";
 import { siteConfig } from "@/site-config";
 import { formatBylineDate, formatEyebrowDate } from "@/utils/date";
-import { Resvg } from "@resvg/resvg-js";
-import type { APIContext, InferGetStaticPropsType } from "astro";
-import { render } from "astro:content";
-import satori, { type SatoriOptions } from "satori";
-import { html } from "satori-html";
 
 const ogOptions: SatoriOptions = {
 	fonts: [

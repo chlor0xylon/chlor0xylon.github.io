@@ -1,11 +1,11 @@
 ---
+import { Schema } from "astro-seo-schema";
 import { getAllPosts, getPostSortDate, sortMDByDate } from "@/data/post";
 import { showcase } from "@/data/showcase";
 import PageLayout from "@/layouts/Base.astro";
 import { siteConfig } from "@/site-config";
 import { formatRailDate, formatStampDate } from "@/utils/date";
 import { absoluteUrl, withBase } from "@/utils/path";
-import { Schema } from "astro-seo-schema";
 
 const allPosts = await getAllPosts();
 const allPostsByDate = sortMDByDate(allPosts);

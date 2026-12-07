@@ -1,4 +1,4 @@
-import { type Properties, h as _h } from "hastscript";
+import { h as _h, type Properties } from "hastscript";
 import type { Code, Root, RootContent } from "mdast";
 import type { Plugin } from "unified";
 import { visit } from "unist-util-visit";

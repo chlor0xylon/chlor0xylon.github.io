@@ -1,9 +1,9 @@
 ---
 import { getEntry, render } from "astro:content";
+import { Schema } from "astro-seo-schema";
 import PageLayout from "@/layouts/Base.astro";
 import { siteConfig } from "@/site-config";
 import { absoluteUrl } from "@/utils/path";
-import { Schema } from "astro-seo-schema";
 
 const entry = await getEntry("page", "about");
 if (!entry) throw new Error("Missing src/content/page/about.md");
