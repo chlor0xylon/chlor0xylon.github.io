@@ -1,5 +1,8 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"files": {
+		"includes": ["**", "!src/assets/figures/**/*.json"]
+	},
 	"formatter": {
 		"indentStyle": "tab",
 		"indentWidth": 2,
@@ -7,7 +10,13 @@
 		"formatWithErrors": true,
 		"includes": ["**", "!**/*.astro"]
 	},
-	"assist": { "actions": { "source": { "organizeImports": "on" } } },
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
 	"linter": {
 		"enabled": true,
 		"rules": {
@@ -15,11 +24,33 @@
 			"a11y": {
 				"noSvgWithoutTitle": "off"
 			},
+			"style": {
+				"noDescendingSpecificity": "off"
+			},
 			"suspicious": {
-				"noExplicitAny": "warn"
+				"noExplicitAny": "warn",
+				"noUnknownAtRules": {
+					"level": "error",
+					"options": {
+						"ignore": ["tailwind"]
+					}
+				}
 			}
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["**/*.astro"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noUnusedImports": "off",
+						"noUnusedVariables": "off"
+					}
+				}
+			}
+		}
+	],
 	"javascript": {
 		"formatter": {
 			"trailingCommas": "all",

@@ -1,4 +1,4 @@
-import { type Properties, h as _h } from "hastscript";
+import { h as _h, type Properties } from "hastscript";
 import type { Code, Root, RootContent } from "mdast";
 import type { Plugin } from "unified";
 import { visit } from "unist-util-visit";
@@ -38,24 +38,6 @@ function h(el: string, attrs: Properties = {}, children: RootContent[] = []): Ro
 
 function normalize(line: string) {
 	return line.replace(/\t/g, "  ");
-}
-
-function parseLines(source: string): Line[] {
-	const out: Line[] = [];
-	let captionUsed = false;
-	for (const raw of source.split(/\r?\n/)) {
-		if (!raw.trim()) continue;
-		const depth = Math.floor((raw.match(/^\s*/)?.[0].length ?? 0) / 2);
-		const trimmed = raw.trim();
-		const kind =
-			!captionUsed && /^(algorithm\b|procedure\b|function\b)/i.test(trimmed)
-				? ((captionUsed = true), "caption")
-				: trimmed.startsWith("//")
-					? "comment"
-					: "command";
-		out.push({ depth, kind, text: trimmed });
-	}
-	return out;
 }
 
 function parseCaption(text: string) {
@@ -108,12 +90,11 @@ function parseMathBlock(source: string): Array<Line | MathBlock> {
 			continue;
 		}
 
-		const kind =
-			!captionUsed && /^(algorithm\b|procedure\b|function\b)/i.test(trimmed)
-				? ((captionUsed = true), "caption")
-				: trimmed.startsWith("//")
-					? "comment"
-					: "command";
+		let kind: LineKind = trimmed.startsWith("//") ? "comment" : "command";
+		if (!captionUsed && /^(algorithm\b|procedure\b|function\b)/i.test(trimmed)) {
+			captionUsed = true;
+			kind = "caption";
+		}
 		out.push({ depth, kind, text: trimmed });
 	}
 
