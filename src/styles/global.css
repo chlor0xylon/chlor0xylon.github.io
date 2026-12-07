@@ -396,6 +396,7 @@ ul.work-list a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	/* biome-ignore-start lint/complexity/noImportantStyles: reduced-motion overrides must beat every other rule */
 	*,
 	*::before,
 	*::after {
@@ -404,4 +405,5 @@ ul.work-list a:focus-visible {
 		animation-iteration-count: 1 !important;
 		scroll-behavior: auto !important;
 	}
+	/* biome-ignore-end lint/complexity/noImportantStyles: reduced-motion overrides must beat every other rule */
 }
