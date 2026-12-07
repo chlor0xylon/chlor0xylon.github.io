@@ -21,6 +21,9 @@
 			"a11y": {
 				"noSvgWithoutTitle": "off"
 			},
+			"style": {
+				"noDescendingSpecificity": "off"
+			},
 			"suspicious": {
 				"noExplicitAny": "warn",
 				"noUnknownAtRules": {
