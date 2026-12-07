@@ -266,7 +266,7 @@ Many proposed approaches combine several of these ideas. Many ideas also come in
 Some constraints can also be relaxed into loss terms, and conversely loss terms can be hardened into constraints (e.g. a high-frequency penalty in the loss can be hardened into a smoothness constraint, enforced by blurring the image after each step).
 
 
-There is a caveat, though. How well a regularizer works is closely linked to an encoder in use, because the prior encoded by a regularizer thwarts the gradients provided by the model. What matters is whether the prior suppresses the frequencies where that model's gradient puts its noise. There exists no universal closed-form image regularizer that could tell apart a valid image from an invalid one, otherwise the problem would be trivially solved. We can only attempt to characterize clear discriminators using *attributes* that match the world's signals better, like frequency analysis.
+There is a caveat, though. How well a regularizer works is closely linked to an encoder in use, because the prior encoded by a regularizer thwarts the gradients provided by the model. What matters is whether the prior suppresses the frequencies in the model's gradient noise. There exists no universal closed-form image regularizer that could tell apart a valid image from an invalid one. Likewise, there exists no universal parametrizer of plausible physical reality scene (like photographs of the world, or more broadly interpretable graphics), otherwise the problem of creating artificial images would be trivially solved as we could just traverse this search space to create prototypes. We can only attempt to characterize clear discriminators using deduced *attributes* that match the world's signals priors, like spectrum properties.
 
 
 
