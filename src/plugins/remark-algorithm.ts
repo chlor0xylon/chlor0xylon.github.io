@@ -40,24 +40,6 @@ function normalize(line: string) {
 	return line.replace(/\t/g, "  ");
 }
 
-function parseLines(source: string): Line[] {
-	const out: Line[] = [];
-	let captionUsed = false;
-	for (const raw of source.split(/\r?\n/)) {
-		if (!raw.trim()) continue;
-		const depth = Math.floor((raw.match(/^\s*/)?.[0].length ?? 0) / 2);
-		const trimmed = raw.trim();
-		const kind =
-			!captionUsed && /^(algorithm\b|procedure\b|function\b)/i.test(trimmed)
-				? ((captionUsed = true), "caption")
-				: trimmed.startsWith("//")
-					? "comment"
-					: "command";
-		out.push({ depth, kind, text: trimmed });
-	}
-	return out;
-}
-
 function parseCaption(text: string) {
 	const match = text.match(/^(algorithm|alg\.?|procedure|function)\s*(?:(\d+)\s*)?[:.-]?\s*(.+)?$/i);
 	if (!match) return "";
@@ -108,12 +90,11 @@ function parseMathBlock(source: string): Array<Line | MathBlock> {
 			continue;
 		}
 
-		const kind =
-			!captionUsed && /^(algorithm\b|procedure\b|function\b)/i.test(trimmed)
-				? ((captionUsed = true), "caption")
-				: trimmed.startsWith("//")
-					? "comment"
-					: "command";
+		let kind: LineKind = trimmed.startsWith("//") ? "comment" : "command";
+		if (!captionUsed && /^(algorithm\b|procedure\b|function\b)/i.test(trimmed)) {
+			captionUsed = true;
+			kind = "caption";
+		}
 		out.push({ depth, kind, text: trimmed });
 	}
 
